@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org"
+      lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Main | HammerTime</title>
+    <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/styles.css}" rel="stylesheet"/>
+
+    <link rel="icon" type="image/x-icon" th:href="@{/images/simple-logo.png}"/>
+</head>
+<body>
+<nav th:insert="~{fragments/general.html :: navbar_general_with_search(~{fragments/general.html :: navbar-buttons-loggedin}, '/main')}"></nav>
+
+
+
+</body>
+</html>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+
+<!-- JavaScript to toggle the search form visibility -->
+<script th:src="@{/javascript/searchBar.js}"> </script>

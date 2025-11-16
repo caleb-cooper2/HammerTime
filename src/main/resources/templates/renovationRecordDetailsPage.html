@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta http-equiv="Content-Type" context="text/html; charset=UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex,nofollow">
+    <title>Renovation Details | HammerTime</title>
+    <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/styles.css}" rel="stylesheet"/>
+    <link th:href="@{/css/calendar.css}" rel="stylesheet"/>
+
+    <link rel="icon" type="image/x-icon" th:href="@{/images/simple-logo.png}"/>
+</head>
+
+<!-- If logged in, insert navbar_general_with_search -->
+<nav th:if="${isLoggedIn}"
+     th:insert="~{fragments/general.html :: navbar_general_with_search(
+         ~{fragments/general.html :: navbar-buttons-loggedin}, '/main')}">
+</nav>
+
+<!-- If not logged in, insert nav_bar_general -->
+<nav th:unless="${isLoggedIn}"
+     th:insert="~{fragments/general.html :: navbar_general(
+         ~{fragments/general.html :: navbar-buttons-homepage}, '/main')}">
+</nav>
+
+<body>
+
+<div>
+    <div class="container mt-5 mb-5">
+        <div class="myRenovationsTitle">
+            <h2 class="page-title">
+                <a th:if="${isSearching}" th:href="@{/renovationSearchResultsPage(query=${query}, tags=${tags}, page=${parentPage})}" class="headerLink" style="color: inherit; text-decoration: none;">Search Results</a>
+                <a th:if="!${isSearching}" th:href="@{${pageTitleUrl}}" class="headerLink" th:text="${pageTitle}" style="color: inherit; text-decoration: none;"></a>
+            </h2>
+        </div>
+        <div class="mb-3" th:if="${session.searchContext != null and isSearching}">
+            <a th:href="@{/renovationSearchResultsPage(
+                          query=${session.searchContext['query']},
+                          tags=${session.searchContext['tags']},
+                          activeTab=${session.searchContext['activeTab']},
+                          parentPage=${session.searchContext['parentPage']},
+                          recordPage=${session.searchContext['recordPage']},
+                          recordPageSize=${session.searchContext['recordPageSize']},
+                          userPage=${session.searchContext['userPage']},
+                          userPageSize=${session.searchContext['userPageSize']}
+                      )}" class="btn back-button">
+                Back to search results
+            </a>
+        </div>
+
+        <div class="card p-4 shadow-sm mb-2">
+            <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-2">
+                <div>
+                        <span class="h3 card-title mb-0" th:utext="${#strings.length(renovationRecord.getName()) > 40} ?
+                                                            ${#strings.escapeXml(#strings.substring(renovationRecord.getName(), 0, 40)).replaceAll('\n','<br/>').replaceAll(' ','&nbsp;')} + '...' :
+                                                            ${#strings.escapeXml(renovationRecord.getName()).replaceAll('\n','<br/>').replaceAll(' ','&nbsp;')}"
+                        ></span>
+
+                    <!-- Tag input and error message -->
+                    <div th:if="${userOwnsRecord}" class="tag-input-wrapper position-relative d-flex">
+                        <input class="form-control tag-input-fullscreen"
+                               type="text" id="tagName" autocomplete="off"
+                               placeholder="Add tags here" maxlength="255"/>
+                            <div th:replace="~{fragments/autocomplete ::autocomplete('suggestions', 'tagName', '300px', '200px', '0', 'addTags')}">
+                        </div>
+                        <button class="btn btn-primary plus-btn" id="addTagsButton"></button>
+                    </div>
+
+                    <div class="invalid-feedback d-block" id="tagErrorDiv" th:text="${tagError}" style="margin-top: 4px;"></div>
+                </div>
+                <div class="d-flex flex-column">
+                    <a th:if="${userOwnsRecord}" th:href="@{/editRenovationRecord/{id}(id=${renovationRecord.getId()},isSearching=${isSearching})}" class="btn btn-primary">Edit Renovation Record</a>
+                    <div th:if="${userOwnsRecord}" class="form-check mt-3 mb-3 public-checkbox align-content-center">
+                        <input class="form-check-input" type="checkbox" th:checked="${renovationRecord.isPublic}" th:id="publicCheck">
+                        <label class="form-check-label text-muted" th:for="publicCheck">Make my renovation record public</label>
+                    </div>
+                </div>
+            </div>
+            <ul id="tagUL" class="d-flex flex-lg-wrap align-items-start flex-column flex-lg-row">
+                <li th:each="tag, iterStat : ${renovationRecord.getTags()}"
+                    th:id="'tag-' + ${tag.id}"
+                    th:if="${iterStat.index != 0 or (tag != null and #strings.trim(tag.name) != '' and (nameValidityRegex == null or tag.name.matches(nameValidityRegex)))}"
+                    class="tag-li">
+                    <span th:text="${tag.name}"></span>
+                    <input type="hidden" name="tags" th:value="${tag.name + ':' + tag.id}" />
+                </li>
+            </ul>
+            <input type="hidden" name="tagErrorExists" id="hasError" value="false">
+
+            <input type="hidden" name="renovationRecordTasks" id="renovationRecordTasks">
+
+            <!-- Tabs for calendar and renovation details Tab -->
+            <ul class="nav nav-tabs" id="renovationTabs" role="tablist"  >
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#detailsContent"
+                            type="button" role="tab" aria-controls="detailsContent" aria-selected="true">
+                        Details
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="calendar-tab" data-bs-toggle="tab" data-bs-target="#calendarContent"
+                            type="button" role="tab" aria-controls="calendarContent" aria-selected="false">
+                        Calendar
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-3" id="renovationTabsContent" style="min-height:unset;">
+                <div class="tab-pane fade show active" id="detailsContent" role="tabpanel" aria-labelledby="details-tab">
+                    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-stretch">
+                        <div class=" col-11 col-xl-4 m-4">
+                            <div class="mb-3">
+                                <span style="font-size: 1.1rem; color: #555; font-style: italic; white-space: pre-wrap; display: block;"
+                                      th:utext="${#strings.escapeXml(renovationRecord.getRenovationDescription()).replaceAll('\n','<br/>')}">None</span>
+                            </div>
+                            <div class="mb-2">
+                                <span style="font-weight: 500;">Rooms:</span>
+                                <div class="ms-3">
+                                    <ul>
+                                        <li th:each="room : ${renovationRecord.rooms}" th:text="${room.name}"></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <br>
+                            <div th:if="${renovationRecord.address != null && renovationRecord.address.streetAddress !=''}">
+                                <span style="font-weight: 500;">Address:</span>
+                                <p class="ms-3 mb-0 truncate" th:text="${renovationRecord.address.streetAddress}">None</p>
+                                <p class="ms-3 mb-0 truncate" th:text="${renovationRecord.address.suburb}">None</p>
+                                <p class="ms-3 mb-0 truncate" th:text="${renovationRecord.address.city} + ' ' + ${renovationRecord.address.postcode}">None</p>
+                                <p class="ms-3 mb-0 truncate" th:text="${renovationRecord.address.country}">None</p>
+                            </div>
+
+                        </div>
+                        <!--Next few lines adapted from ChatGPT using the following prompt:
+                         How do I change between a vertical line and a horizontal line when switching between mobile view and laptop view on a web application using bootstrap
+                        The first line makes a vertical line (rule) that is none for small screens and displays for medium screens or above
+                        The second line makes a horizontal line (rule) that shows for small and doesn't for medium screens or above,-->
+                        <div class="col-xl-1 d-none d-xl-flex justify-content-center">
+                            <div style="height: 100%; width: 1px; background-color: rgba(0, 0, 0, 0.25);"></div>
+                        </div>
+                        <hr class="d-block d-xl-none mx-3"/>
+
+                        <div class="col-11 col-xl-6 m-4">
+                            <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-2">
+                                <h4>Tasks:</h4>
+                                <a th:if="${userOwnsRecord}" th:href="@{/createRenovationTask/{id}(id=${renovationRecord.getId()},isSearching=${isSearching})}" class="btn btn-primary ">Add New Task</a>
+                            </div>
+                            <div id="taskListContainer"
+                                 th:insert="~{fragments/taskList :: taskList(${pagedTasks}, ${currentPage}, ${totalPages}, ${baseUrl}, ${isSearching})}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="calendarContent" role="tabpanel" aria-labelledby="calendar-tab">
+                    <div th:insert="~{fragments/calendar :: calendar}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pageInfo"
+         th:data-current-page="${currentPage}"
+         th:data-total-pages="${totalPages}"
+         th:data-total-elements="${totalElements}"
+         style="display: none;">
+    </div>
+</div>
+</body>
+</html>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    window.AppConfig = {
+        moderation_url: /*[[@{/moderation/analyse}]]*/ '',
+        csrf_token: /*[[${_csrf.token}]]*/ '',
+        allTagNames: /*[[${allTagNames}]]*/ [],
+        toggle_public_url: /*[[@{/toggleRenovationVisibility/{id}(id=${renovationRecord.id})}]]*/ ''
+    };
+    /*]]>*/
+</script>
+
+<!-- JavaScript to toggle the search form visibility -->
+<script th:src="@{/javascript/searchBar.js}"></script>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const baseCount = 4;
+    const mediumWindowCount = 2;
+    const smallWindowCount = 2;
+    /*]]>*/
+</script>
+<script th:src="@{/javascript/paginationPageCalculation.js}"></script>
+
+<script th:inline="javascript">
+    window.CalendarConfig = {
+        calendarTaskList: /*[[${renovationRecordTasks}]]*/ [],
+        contextPath: /*[[@{/}]]*/ '',
+        renovationRecordId: /*[[${renovationRecord.id}]]*/ '',
+        userOwnsRecord: /*[[${userOwnsRecord}]]*/ false,
+        isSearching: /*[[${isSearching}]]*/ false,
+    };
+    /*]]>*/
+</script>
+
+<script th:src="@{/javascript/calendarLogic.js}"> </script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // This JS makes the calendar tabs tabbable for NFR2. Note that arrow keys can still be used
+        const tabs = document.querySelectorAll('.nav-tabs .nav-link');
+
+        function makeTabsTabbable() {
+            tabs.forEach(tab => tab.setAttribute('tabindex', '0'));
+        }
+
+        // Short delay to work on page load
+        setTimeout(makeTabsTabbable, 50);
+
+        document.getElementById('renovationTabs')
+            .addEventListener('shown.bs.tab', makeTabsTabbable);
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        function updateTabParam(tabName) {
+            const url = new URL(window.location);
+            url.searchParams.set('tab', tabName);
+            history.replaceState(null, '', url);
+        }
+
+        document.getElementById('calendar-tab').addEventListener('click', function () {
+            updateTabParam('calendar');
+        });
+
+        document.getElementById('details-tab').addEventListener('click', function () {
+            updateTabParam('details');
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        if ((urlParams.get('tab') === 'calendar') || (urlParams.get('returnTo') === 'calendar')) {
+            const calendarTab = document.getElementById('calendar-tab');
+            if (calendarTab) {
+                calendarTab.click();
+            }
+            const date = urlParams.get('date');
+            if (date) {
+                window.setCalendarDate(date);
+            }
+        }
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const checkbox = document.getElementById('publicCheck');
+        if (!checkbox) return;
+
+        checkbox.addEventListener('change', async (e) => {
+            if (!e.target.checked) return;
+
+            try {
+                await fetch(window.AppConfig.toggle_public_url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': window.AppConfig.csrf_token
+                    },
+                    body: JSON.stringify({ isPublic: true })
+                });
+                console.log('Record marked public');
+            } catch (err) {
+                console.error('Could not make record public', err);
+                e.target.checked = false;
+            }
+        });
+    });
+</script>
+
+

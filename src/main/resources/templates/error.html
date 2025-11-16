@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+
+
+<head>
+  <title>ERROR | HammerTime</title>
+  <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
+  <link th:href="@{/css/styles.css}" rel="stylesheet"/>
+  <meta name="robots" content="noindex,nofollow">
+
+    <link rel="icon" type="image/x-icon" th:href="@{/images/simple-logo.png}"/>
+  <style>
+    table td{
+      vertical-align:top;
+      border:solid 1px #888;
+      padding:10px;
+    }
+
+    .errorPage {
+      padding: 20px;
+    }
+  </style>
+</head>
+<body class="errorPage">
+<h1 th:text="'Error '+${status}+': '+${error}"></h1>
+<div class="mt-4 mb-4">
+  <a th:href="@{/home}" class="btn submission-button">Back to Home</a>
+</div>
+<div class="mt-4 mb-4">
+  <button id="toggleMoreInfo" class="btn bg-body-secondary">See More Info</button>
+</div>
+<table id="errorTable">
+  <tr>
+    <td>Date</td>
+    <td th:text="${timestamp}"/>
+  </tr>
+  <tr>
+    <td>Path</td>
+    <td th:text="${path}"/>
+  </tr>
+  <tr>
+    <td>Message</td>
+    <td th:text="${message}"/>
+  </tr>
+  <tr>
+    <td>Exception</td>
+    <td th:text="${exception}"/>
+  </tr>
+  <tr>
+    <td>Trace</td>
+    <td>
+      <pre th:text="${trace}"/>
+    </td>
+  </tr>
+</table>
+</body>
+<script>
+  // Table show and hide logic
+  document.getElementById("toggleMoreInfo").addEventListener("click", function () { // getElementById and addEventListner stratergy to hide and show list from chatPGT - fbr42
+    let errorTable = document.getElementById("errorTable");
+    if (errorTable.style.display === "none") {
+      errorTable.style.display = "block";
+      this.textContent = "Hide Info";
+    } else {
+      errorTable.style.display = "none";
+      this.textContent = "See More Info";
+    }
+  });
+
+  document.getElementById("errorTable").style.display = "none";
+</script>

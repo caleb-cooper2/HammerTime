@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <meta name="robots" content="noindex,nofollow"/>
+    <title>Top Up Wallet | HammerTime</title>
+    <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link th:href="@{/css/styles.css}" rel="stylesheet"/>
+
+    <link rel="icon" type="image/x-icon" th:href="@{/images/simple-logo.png}"/>
+</head>
+<body>
+<nav th:insert="~{fragments/general.html :: navbar_general_with_search(~{fragments/general.html :: navbar-buttons-loggedin}, '/main')}"></nav>
+
+<div class="container mt-5 mb-5">
+    <h1>Wallet Top Up</h1>
+
+    <div class="card p-4 shadow-sm">
+        <div class="row">
+            <div class="payment-warning-banner">IMPORTANT! : DO NOT ENTER PERSONAL CARD DETAILS. THIS IS A MOCK ENVIRONMENT ONLY</div>
+            <h4 class="card-title mb-4" style="font-weight: bold;">Payment Details</h4>
+            <p class="mb-4">Please enter your card details below to complete your payment.</p>
+
+            <form id="payment-form" th:action="@{/topUp/submit}" method="post" novalidate>
+                <div class="row mb-3 align-items-center">
+                    <div class="col">
+                        <label class="form-label mb-1">Top Up Amount</label>
+                        <div class="form-text">Please enter a whole number value between $5 and $1000.</div>
+                    </div>
+                    <div class="input-group" style="width: 200px;">
+                        <span class="input-group-text">$</span>
+                        <input id="top-up-amount"
+                               name="top-up-amount"
+                               type="number"
+                               class="form-control"
+                               placeholder="XX"
+                               min="5"
+                               max="1000"
+                               th:value="${topUpAmount}">
+                        <div class="invalid-feedback" th:if="${topUpAmountError}" th:text="${topUpAmountError}"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Credit or Debit Card</label>
+                    <div id="card-number" class="form-control" style="padding:12px; height:45px;"></div>
+                    <div id="card-number-error" class="text-danger mt-2 small" role="alert" aria-live="polite"></div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Cardholder Name</label>
+                        <input id="card-holder-name" name="card-holder-name" class="form-control" placeholder="Name" autocomplete="cc-name">
+                        <div id="card-name-error" class="text-danger mt-2 small" role="alert" aria-live="polite"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Expiry Date</label>
+                        <div id="card-expiry-date" class="form-control" style="padding:12px; height:45px;"></div>
+                        <div id="card-expiry-error" class="text-danger mt-2 small" role="alert" aria-live="polite"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">CVC/CVV</label>
+                        <div id="card-cvc" class="form-control" style="padding:12px; height:45px;"></div>
+                        <div id="card-cvc-error" class="text-danger mt-2 small" role="alert" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div>
+                        <button type="submit" id="submit-button" class="btn submission-button">Submit</button>
+                        <a th:href="@{/profile}" class="btn secondary-button ms-0 mt-2 ms-md-2 mt-md-0">Cancel</a>
+                    </div>
+                    <button type="button"
+                            class="btn btn-dark"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="FOR STRIPE TESTING PURPOSES,
+                        YOU CAN USE THE TEST CARD NUMBER 4242 4242 4242 4242
+                        WITH ANY FUTURE EXPIRY DATE AND ANY CVC.
+                        THIS IS A MOCK ENVIRONMENT ONLY.
+
+                        NOTICE THAT CVC AND CVV WILL CHANGE DYNAMICALLY DEPENDING ON THE CARD TYPE.
+                        THIS STRIPE VALIDATION AND MESSAGE HAS BEEN APPROVED BY THE PO.">
+
+                        NOTE FOR TESTERS - HOVER OVER ME
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="top-up-confirmation-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content text-center">
+            <div class="modal-header">
+                <h5 class="modal-title w-100 fw-bold">Confirm Top-Up</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Top-Up Amount: <span id="confirm-amount"></span></p>
+                <p>Card: <span id="confirm-card-number"></span></p>
+                <p>Cardholder Name: <span id="confirm-card-name"></span></p>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                <button type="button" id="confirm-pay-btn" class="btn btn-primary">Yes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="loading-overlay"
+     class="position-fixed top-0 start-0 w-100 h-100 d-none
+            d-flex justify-content-center align-items-center"
+     style="background-color: rgba(255, 255, 255, 0.25); z-index:1060;">
+    <div class="spinner-border text-primary" role="status"></div>
+</div>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+
+<script th:src="@{/javascript/topUpWallet.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+        const stripeKey = [[${@environment.getProperty('STRIPE_PUBLISHABLE_KEY')}]];
+        const contextPath = /*[[@{/}]]*/ '';
+
+        initializeTopUpForm(stripeKey, contextPath, csrfToken, csrfHeader);
+    });
+</script>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function(){
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        })
+    });
+</script>
+
+</body>
+</html>

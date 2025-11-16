@@ -1,0 +1,40 @@
+<div th:fragment="taskList(pagedTasks, currentPage, totalPages, baseUrl, isSearching)">
+    <div class="card shadow-sm mt-3 p-3" th:each="task : ${pagedTasks}">
+        <a th:href="@{/taskDetails/{id}(id=${task.id}, page=${currentPage}, pageSize=${pagedTasks.size()}, returnTo='renovationDetails', isSearching=${isSearching})}" style="text-decoration: none; color: inherit; display: block;" class="task-link">
+            <div class="task-header mb-3">
+                <div class="task-content">
+                    <img th:src="@{/images/task_icons/{iconFileName}(iconFileName=${task.icon})}"
+                         alt="Task Icon"
+                         class="img-fluid"
+                         style="width: 60px; height: 60px;"/>
+                        <h5 class="task-name mb-0"
+                            th:text="${task.name}">
+                        </h5>
+
+                </div>
+
+                <div class="task-actions">
+                    <a th:if="${userOwnsRecord}"
+                       th:href="@{/editRenovationTask/{id}(id=${task.id}, page=${currentPage}, pageSize=${pagedTasks.size()}, returnTo='renovationDetails', isSearching=${isSearching})}"
+                       class="btn btn-primary">
+                        Edit Task
+                    </a>
+                </div>
+            </div>
+            <div class="ps-2">
+                <p class="mb-1 task-description"
+                   th:text="${task.description}">
+                </p>
+                <div class="text-end">
+                    <small class="text-muted"
+                           th:if="${task.date}"
+                           th:text="|Due: ${#temporals.format(task.date, 'dd/MM/yyyy')}|">
+                        Due: N/A
+                    </small>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div th:insert="~{fragments/pagination :: pagination(${currentPage}, ${totalPages}, ${baseUrl})}"></div>
+</div>
